@@ -2,9 +2,11 @@ pipeline {
     agent any
 
     stages {
+
         stage('Checkout') {
             steps {
-                checkout scm
+                git branch: 'dev',
+                    url: 'https://github.com/Eisha122/demo-project.git'
             }
         }
 
@@ -16,7 +18,19 @@ pipeline {
 
         stage('Test') {
             steps {
-                echo 'tests...'
+                echo 'Running tests...'
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    withSonarQubeEnv('SonarQube') {
+                        sh "${scannerHome}/bin/sonar-scanner -Dsonar.projectKey=Devops-pipeline -Dsonar.sources=."
+                    }
+                }
             }
         }
 
