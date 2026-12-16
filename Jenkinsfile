@@ -1,24 +1,17 @@
 pipeline {
-    agent any
+    agent {
+        label 'linuxagent'
+    }
+
+    tools {
+        // No Maven required for this example
+    }
 
     stages {
 
-        stage('Checkout') {
+        stage('Checkout SCM') {
             steps {
-                git branch: 'dev',
-                    url: 'https://github.com/Eisha122/demo-project.git'
-            }
-        }
-
-        stage('Build') {
-            steps {
-                echo 'Building application...'
-            }
-        }
-
-        stage('Test') {
-            steps {
-                echo 'Running tests...'
+                checkout scm
             }
         }
 
@@ -28,15 +21,22 @@ pipeline {
                     def scannerHome = tool 'SonarScanner'
 
                     withSonarQubeEnv('SonarQube') {
-                        sh "${scannerHome}/bin/sonar-scanner -Dsonar.projectKey=Devops-pipeline -Dsonar.sources=."
+                        sh """
+                            ${scannerHome}/bin/sonar-scanner \
+                            -Dsonar.projectKey=Devops-pipeline \
+                            -Dsonar.projectName=Devops-pipeline \
+                            -Dsonar.sources=.
+                        """
                     }
                 }
             }
         }
 
-        stage('Deploy') {
+        stage('Quality Gate') {
             steps {
-                echo 'Deploying application...'
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
             }
         }
     }
